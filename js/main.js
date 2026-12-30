@@ -9,6 +9,8 @@ import { Settings, Calculator, GoalReview, GoalFields, validGoals } from './view
 import { Session, restAlert } from './views/session.js';
 import { SyncSteps } from './views/steps.js';
 import { pending } from './health.js';
+import { reportDue, openReport } from './views/report.js';
+import { autoBackup } from './backup.js';
 
 const TABS = [['food', 'Food', Food], ['train', 'Train', Train], ['progress', 'Progress', Progress], ['settings', 'Settings', Settings]];
 
@@ -46,7 +48,18 @@ function App() {
   useEffect(() => { if (!end || end <= Date.now()) return; const t = setTimeout(restAlert, end - Date.now()); return () => clearTimeout(t); }, [end]);
   useEffect(() => { document.body.style.overflow = stack.length ? 'hidden' : ''; }, [stack.length]);
   useEffect(() => { const k = (e) => { if (e.key === 'Escape' && stack.length) nav.back(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [stack.length]);
-  useEffect(() => { if (pending.active && state.settings.onboarded) nav.sheet(SyncSteps, {}); pending.clear(); }, []); // reloaded while Shortcuts was open
+  const [, refresh] = useState(0), open = useRef(); open.current = stack.length;
+  useEffect(() => { // on start, and each time the app comes back into view
+    if (pending.active && state.settings.onboarded) nav.sheet(SyncSteps, {}); // reloaded while Shortcuts was open
+    pending.clear();
+    const check = () => {
+      if (document.visibilityState !== 'visible' || !state.settings.onboarded) return;
+      refresh((n) => n + 1); // the date may have changed
+      if (autoBackup()) toast('Daily backup saved to Downloads');
+      if (!open.current && !state.active && reportDue()) openReport();
+    };
+    check(); document.addEventListener('visibilitychange', check); return () => document.removeEventListener('visibilitychange', check);
+  }, []);
   if (!state.settings.onboarded) return html`<${Welcome} /><${Toasts} />`;
   const View = TABS.find((t) => t[0] === tab)[2];
   return html`<div inert=${stack.length > 0}><main><${View} key=${tab} /></main>${state.active && html`<${Banner} />`}

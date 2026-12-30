@@ -155,3 +155,28 @@ export function mergeSteps(current, incoming) {
   });
   return out;
 }
+
+/* ---------- weekly report ---------- */
+// Everything for the week starting on `start` (a Monday), next to the week before.
+export function weekReport({ workouts, days, steps, weights }, start, typeOf, gymGoal = 3) {
+  const all = Object.values(workouts);
+  const week = (from) => {
+    const keys = Array.from({ length: 7 }, (_, i) => addDays(from, i)), inWeek = new Set(keys);
+    const ws = all.filter((w) => inWeek.has(dayKey(w.startedAt)));
+    const food = keys.map((k) => sumEntries(days[k]?.entries)).filter((t) => t.kcal > 0);
+    const walked = keys.map((k) => steps[k]?.count).filter((n) => n > 0), kg = keys.map((k) => weights[k]?.kg).filter(Boolean);
+    const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+    return { workouts: ws, gymDays: new Set(ws.map((w) => dayKey(w.startedAt))).size, sets: ws.reduce((t, w) => t + countSets(w), 0), volume: ws.reduce((t, w) => t + volumeKg(w), 0),
+      minutes: ws.reduce((t, w) => t + Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60000)), 0),
+      foodDays: food.length, kcal: mean(food.map((t) => t.kcal)), protein: mean(food.map((t) => t.p)), steps: mean(walked), stepDays: walked.length, weight: mean(kg) };
+  };
+  const now = week(start), before = week(addDays(start, -7)), best = new Map();
+  for (const w of now.workouts) for (const r of records(w, all, typeOf)) if (!(best.get(r.exId)?.now >= r.now)) best.set(r.exId, { ...r, before: Math.min(r.before, best.get(r.exId)?.before ?? Infinity) });
+  let streak = 0;
+  for (let s = start; ; s = addDays(s, -7)) {
+    const keys = new Set(Array.from({ length: 7 }, (_, i) => addDays(s, i)));
+    if (new Set(all.map((w) => dayKey(w.startedAt)).filter((k) => keys.has(k))).size < Math.max(1, gymGoal)) break;
+    streak++;
+  }
+  return { start, end: addDays(start, 6), now, before, records: [...best.values()], streak, empty: !now.workouts.length && !now.foodDays && !now.stepDays && now.weight == null };
+}

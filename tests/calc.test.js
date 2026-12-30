@@ -79,5 +79,15 @@ test('syncing steps never lowers a day because of a partial total', () => {
   assert.deepEqual(C.mergeSteps(now, { a: 3000, b: 50, c: 6000, d: 10 }), { b: { count: 50, src: 'health' }, c: { count: 6000, src: 'health' }, d: { count: 10, src: 'health' } });
   assert.deepEqual(C.mergeSteps({ a: { count: 9000, src: 'manual' } }, { a: 3000, b: 1 }), { b: { count: 1, src: 'health' } });
 });
+test('weekly report', () => {
+  const at = (k, h = 18) => +C.keyToDate(k) + h * 3600000, wo = (id, k, kg) => ({ ...w(id, at(k), [set(kg, 10), set(kg, 9), set(kg, 8)]), finishedAt: at(k) + 3600000 });
+  const workouts = Object.fromEntries([wo('a', '2026-12-14', 65), wo('b', '2026-12-16', 65), wo('c', '2026-12-21', 70), wo('d', '2026-12-27', 72.5), wo('e', '2026-12-28', 80)].map((x) => [x.id, x]));
+  const data = { workouts, days: { '2026-12-22': { entries: [{ kcal: 2000, p: 100 }] }, '2026-12-23': { entries: [{ kcal: 3000, p: 200 }] } }, steps: { '2026-12-21': { count: 5000 }, '2026-12-22': { count: 7000 } }, weights: { '2026-12-15': { kg: 81 }, '2026-12-21': { kg: 80 } } };
+  const r = C.weekReport(data, '2026-12-21', () => 'weight', 2);
+  assert.equal(r.end, '2026-12-27'); assert.equal(r.now.gymDays, 2); assert.equal(r.now.sets, 6); assert.equal(r.now.minutes, 120); assert.equal(r.now.volume, 27 * 142.5);
+  assert.equal(r.now.kcal, 2500); assert.equal(r.now.protein, 150); assert.equal(r.now.steps, 6000); assert.equal(r.before.gymDays, 2); assert.equal(r.now.weight - r.before.weight, -1); assert.equal(r.streak, 2);
+  assert.equal(r.records.length, 1); near(r.records[0].now, C.e1rm(72.5, 10)); near(r.records[0].before, C.e1rm(65, 10));
+  assert.ok(C.weekReport(data, '2026-11-02', () => 'weight').empty); assert.equal(C.weekReport(data, '2026-12-21', () => 'weight', 3).streak, 0);
+});
 test('starter plans only use exercises that exist', () => { for (const p of PLANS) for (const r of p.routines) for (const e of r.exercises) assert.ok(EXERCISES[e.exId], e.exId); });
 test('sw.js is up to date (run "npm run build" if this fails)', () => { assert.equal(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n'), buildSW()); });

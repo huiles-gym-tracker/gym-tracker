@@ -30,6 +30,13 @@ export function setText(type, s) {
   if (type === 'body') return `${s.reps || 0} reps${s.kg ? ` +${load(s.kg)}` : ''}`;
   return `${load(s.kg)} × ${s.reps || 0}`;
 }
+// "70 kg: 10, 9, 8" for sets that share a weight.
+export function setsText(type, sets) {
+  if (type === 'time' || type === 'cardio') return sets.map((s) => setText(type, s)).join(', ');
+  const groups = [];
+  for (const s of sets) { const g = groups.at(-1); if (g && g.kg === (s.kg || 0)) g.reps.push(s.reps || 0); else groups.push({ kg: s.kg || 0, reps: [s.reps || 0] }); }
+  return groups.map((g) => (type === 'body' ? (g.kg ? `+${load(g.kg)} ${unit()}: ` : '') : `${load(g.kg)} ${unit()}: `) + g.reps.join(', ') + (type === 'body' && !g.kg ? ' reps' : '')).join('; ');
+}
 export function bestText(type, v) {
   return { weight: () => `${load(v, 1)} ${unit()}`, body: () => `${v} reps`, time: () => clock(v), cardio: () => `${num(v, 1)} min` }[type]();
 }

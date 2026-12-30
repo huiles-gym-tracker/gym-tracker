@@ -3,8 +3,9 @@ import { dayKey, addDays, weekStart, volumeKg, countSets, records } from '../cal
 import { state, put, setActive, uid, exercise, allExercises, workoutList } from '../store.js';
 import { nav } from '../nav.js';
 import { MUSCLES, TYPES, PLANS } from '../exercises.js';
-import { Icon, IconBtn, PageHead, SheetHead, Confirm, Menu, Field, NumInput, Seg, num, load, unit, dayName, setText, bestText, toast } from '../ui.js';
+import { Icon, IconBtn, PageHead, SheetHead, Confirm, Menu, Field, NumInput, Seg, num, load, unit, dayName, setsText, bestText, toast } from '../ui.js';
 import { Session } from './session.js';
+import { openReport } from './report.js';
 
 export const minutes = (w) => Math.max(1, Math.round((w.finishedAt - w.startedAt) / 60000));
 export const blankSet = () => ({ kg: null, reps: null, sec: null, min: null, km: null, done: false, warm: false });
@@ -78,7 +79,7 @@ export function Records({ w }) {
 }
 export const Stats = ({ w }) => html`<div class="stats"><div><b>${minutes(w)}</b><span>minutes</span></div><div><b>${countSets(w)}</b><span>working sets</span></div><div><b>${num(Number(load(volumeKg(w), 0).replace(/,/g, '')))}</b><span>${unit()} lifted</span></div></div>`;
 export function SetList({ w }) {
-  return html`${w.exercises.map((e) => html`<section class="panel pad" style="gap:6px"><h3>${exercise(e.exId).name}</h3>${e.sets.filter((s) => s.done).map((s) => html`<div class="tnum">${setText(exercise(e.exId).type, s)}${s.warm ? html`<span class="muted"> warm-up</span>` : ''}</div>`)}</section>`)}`;
+  return html`${w.exercises.map((e) => html`<section class="panel pad" style="gap:6px"><h3>${exercise(e.exId).name}</h3>${[[false, ''], [true, ' warm-up']].map(([warm, note]) => { const sets = e.sets.filter((s) => s.done && !!s.warm === warm); return sets.length > 0 && html`<div class="tnum">${setsText(exercise(e.exId).type, sets)}<span class="muted">${note}</span></div>`; })}</section>`)}`;
 }
 export function saveAsRoutine(w) {
   const id = uid();
@@ -103,17 +104,20 @@ export function Train() {
   const [limit, setLimit] = useState(10);
   const history = workoutList(), today = dayKey(), monday = weekStart(today);
   const days = useMemo(() => new Set(history.map((w) => dayKey(w.startedAt))), [state.workouts]);
+  const gymDays = [...Array(7)].filter((_, i) => days.has(addDays(monday, i))).length;
   const routines = Object.values(state.routines).sort((a, b) => a.order - b.order);
   const lastDone = (r) => history.find((w) => w.routineId === r.id);
   const del = (r) => { put('routines', r.id, null); toast('Routine deleted', { label: 'Undo', do: () => put('routines', r.id, r) }); };
   return html`<div class=${'tab' + (state.active ? ' has-banner' : '')}>
     <div class="tab-head"><h1>Train</h1></div>
-    <div class="week" role="img" aria-label=${`${[...Array(7)].filter((_, i) => days.has(addDays(monday, i))).length} training days this week`}>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => { const k = addDays(monday, i); return html`<div class=${(days.has(k) ? 'on ' : '') + (k === today ? 'now' : '')}><i>${days.has(k) && html`<${Icon} name="check" size=${18} />`}</i>${d}</div>`; })}</div>
+    <div class="week" role="img" aria-label=${`${gymDays} training days this week`}>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => { const k = addDays(monday, i); return html`<div class=${(days.has(k) ? 'on ' : '') + (k === today ? 'now' : '')}><i>${days.has(k) && html`<${Icon} name="check" size=${18} />`}</i>${d}</div>`; })}</div>
+    <div class="week-foot"><span class="tnum"><b>${gymDays}</b> of ${state.settings.gymDays} gym days</span><button class="link small" onClick=${() => openReport(gymDays ? monday : null)}>Weekly report</button></div>
+    <button class="btn" onClick=${() => startWorkout()}><${Icon} name="plus" size=${20} />Log a workout</button>
     <section class="block"><div class="block-head"><h2>Routines</h2>${routines.length > 0 && html`<button class="link small" onClick=${() => nav.page(EditRoutine, {})}>New routine</button>`}</div>
       ${routines.length ? html`<div class="panel">${routines.map((r) => { const l = lastDone(r); return html`<div class="line" key=${r.id}><button class="line-main" onClick=${() => startWorkout(r)}><span><b>${r.name}</b><small>${r.exercises.map((e) => exercise(e.exId).name).join(', ')}</small><small>${l ? `Last done ${dayName(dayKey(l.startedAt)).toLowerCase()}` : 'Not done yet'}</small></span><span class="val">Start</span></button>
           <${IconBtn} icon="more" label=${`${r.name} options`} onClick=${() => nav.sheet(Menu, { title: r.name, items: [{ icon: 'settings', label: 'Edit routine', do: () => nav.page(EditRoutine, { routine: r }) }, { icon: 'trash', label: 'Delete routine', danger: true, do: () => del(r) }] })} /></div>`; })}</div>`
         : html`<div class="panel pad"><p>A routine is a workout you repeat. Start one and it shows what you lifted last time, set by set.</p><button class="btn" onClick=${() => nav.page(PlanPicker, {})}>Pick a starter plan</button><button class="btn quiet" onClick=${() => nav.page(EditRoutine, {})}>Build my own</button></div>`}
-      <div class="actions" style="margin-top:4px"><button class="btn quiet" onClick=${() => startWorkout()}>Empty workout</button>${routines.length > 0 && html`<button class="btn quiet" onClick=${() => nav.page(PlanPicker, {})}>Starter plans</button>`}</div></section>
+      ${routines.length > 0 && html`<button class="btn quiet" onClick=${() => nav.page(PlanPicker, {})}>Starter plans</button>`}</section>
     <section class="block"><h2>History</h2>${history.length ? html`<div class="panel">${history.slice(0, limit).map((w) => html`<div class="line" key=${w.id}><button class="line-main" onClick=${() => nav.page(WorkoutDetail, { id: w.id })}><span><b>${w.name}</b><small>${dayName(dayKey(w.startedAt))}, ${minutes(w)} min, ${countSets(w)} sets</small></span><${Icon} name="next" size=${18} /></button></div>`)}</div>
       ${history.length > limit && html`<button class="btn quiet" onClick=${() => setLimit(limit + 20)}>Show more</button>`}` : html`<div class="panel empty">Finished workouts show up here.</div>`}</section></div>`;
 }

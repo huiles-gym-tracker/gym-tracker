@@ -5,6 +5,8 @@ import { nav } from '../nav.js';
 import { Icon, IconBtn, Menu, SheetHead, Field, NumInput, Seg, num, dayName, toast, portionName } from '../ui.js';
 import { AddFood, Portion } from './addfood.js';
 import { StepsRow } from './steps.js';
+import { backupDue, saveBackup } from '../backup.js';
+import { isIOS } from '../health.js';
 
 export const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snacks', 'Snacks']];
 export const mealName = (id) => MEALS.find((m) => m[0] === id)[1];
@@ -90,6 +92,15 @@ function Meal({ id, name, date }) {
     </div></section>`;
 }
 
+// iPhones need a tap before a web app may save a file, so the daily backup is offered once a day.
+let hiddenOn = null;
+function BackupCard() {
+  const [, redraw] = useState(0);
+  if (!isIOS || !backupDue() || hiddenOn === dayKey()) return null;
+  const save = () => saveBackup().then((m) => m && toast(m)).catch(() => toast('The backup could not be saved'));
+  return html`<div class="note"><p>Today's backup isn't saved yet.</p><div class="actions"><button class="btn quiet slim" onClick=${() => { hiddenOn = dayKey(); redraw((n) => n + 1); }}>Not today</button><button class="btn slim" onClick=${save}>Save to Files</button></div></div>`;
+}
+
 let viewed = null; // null follows today, even if the app stays open past midnight
 export function Food() {
   const [, redraw] = useState(0);
@@ -99,6 +110,7 @@ export function Food() {
   return html`<div class=${'tab' + (state.active ? ' has-banner' : '')} style="gap:20px">
     <div class="date-nav"><${IconBtn} icon="back" label="Previous day" onClick=${() => go(-1)} />
       <h1>${dayName(date)}</h1><${IconBtn} icon="next" label="Next day" onClick=${() => go(1)} /></div>
+    <${BackupCard} />
     <section class="stack" aria-label="Day summary">
       <div class="headline"><div><div class="big">${num(Math.abs(left))}</div><div class="big-label">${left >= 0 ? 'kcal left' : 'kcal over goal'}</div></div>
         <div class="eaten">${num(t.kcal)} eaten<br />${num(g.kcal)} goal</div></div>

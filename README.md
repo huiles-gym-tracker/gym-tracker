@@ -25,6 +25,7 @@ Phones only allow installing, offline use and camera scanning on an `https://` a
 - `js/calc.js` goals, portions, 1-rep max, records, trends (tested in `tests/`)
 - `js/store.js` saving, loading and backups
 - `js/health.js`, `js/views/steps.js` steps and the Apple Shortcuts link
+- `js/backup.js`, `js/views/report.js` daily backup files and the weekly report
 - `js/foods.js` built-in foods and the Open Food Facts lookup
 - `js/exercises.js` exercise list and starter plans
 - `vendor/`, `fonts/` bundled third-party files: Preact and htm (MIT, Apache-2.0), zxing-wasm (MIT), Archivo (OFL-1.1), full texts in `licenses/`

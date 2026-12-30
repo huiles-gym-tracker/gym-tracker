@@ -6,7 +6,7 @@ import { EXERCISES } from './exercises.js';
 
 const DEFAULTS = {
   units: 'kg', theme: 'auto', restSec: 90, onboarded: false, lastBackup: null, profile: null,
-  goals: { kcal: 2200, protein: 140, carbs: 240, fat: 70 }, stepGoal: 8000, healthSteps: false, healthWorkouts: false,
+  goals: { kcal: 2200, protein: 140, carbs: 240, fat: 70 }, stepGoal: 8000, gymDays: 3, dailyBackup: true, backupShortcut: false, weeklyReport: true, lastReport: null, healthSteps: false, healthWorkouts: false,
 };
 export const state = { settings: { ...DEFAULTS }, days: {}, weights: {}, steps: {}, workouts: {}, routines: {}, foods: {}, exercises: {}, active: null };
 const COLLECTIONS = ['days', 'weights', 'steps', 'workouts', 'routines', 'foods', 'exercises'];

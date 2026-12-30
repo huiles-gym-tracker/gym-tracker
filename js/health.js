@@ -1,6 +1,6 @@
 // Web apps cannot read Apple Health. Two shortcuts the user makes in Apple's Shortcuts app do it instead:
 // one copies daily step totals, the other logs a finished workout. This file only builds the links that run them.
-export const STEPS_SHORTCUT = 'Gym Steps', WORKOUT_SHORTCUT = 'Gym Workout';
+export const STEPS_SHORTCUT = 'Gym Steps', WORKOUT_SHORTCUT = 'Gym Workout', BACKUP_SHORTCUT = 'Gym Backup';
 export const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export const stepsLink = () => `shortcuts://run-shortcut?name=${encodeURIComponent(STEPS_SHORTCUT)}`;
