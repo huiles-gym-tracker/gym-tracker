@@ -3,6 +3,7 @@ import { lastSets, countSets } from '../calc.js';
 import { state, put, setActive, exercise } from '../store.js';
 import { nav } from '../nav.js';
 import { Icon, IconBtn, PageHead, Confirm, Menu, NumInput, clock, toUnit, fromUnit, unit, setText, toast, useNow } from '../ui.js';
+import { FitnessButton } from './steps.js';
 import { PickExercises, blankSet, Stats, Records, SetList, saveAsRoutine } from './train.js';
 
 const COLS = {
@@ -72,7 +73,7 @@ function ExerciseCard({ w, i, update, live }) {
 
 function Summary({ id }) {
   const w = state.workouts[id], [saved, setSaved] = useState(!!w.routineId);
-  return html`<${PageHead} title="Workout done" /><div class="page-body"><h2>${w.name}</h2><${Stats} w=${w} /><${Records} w=${w} /><${SetList} w=${w} />
+  return html`<${PageHead} title="Workout done" /><div class="page-body"><h2>${w.name}</h2><${Stats} w=${w} /><${FitnessButton} w=${w} /><${Records} w=${w} /><${SetList} w=${w} />
     <div class="actions">${!saved && html`<button class="btn quiet" onClick=${() => { saveAsRoutine(w); setSaved(true); }}>Save as routine</button>`}<button class="btn" onClick=${() => nav.back()}>Close</button></div></div>`;
 }
 const prune = (w) => ({ ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length) });

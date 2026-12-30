@@ -123,3 +123,35 @@ export function niceTicks(min, max, count = 4) {
   for (let v = Math.floor(min / step) * step; ; v += step) { out.push(round(v, 6)); if (v >= max - 1e-9) break; }
   return out;
 }
+
+/* ---------- steps from Apple Health ---------- */
+function stepNumber(text) {
+  let t = text.replace(/[\s\u00a0\u202f']/g, '');
+  // "8,432" and "8.432" are thousands in one locale or another; "8432.57" is a fraction.
+  const grouped = t.replace(/[.,]/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t) && Number(grouped) <= 100000) t = grouped;
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 && n <= 200000 ? Math.round(n) : null;
+}
+// Reads what the shortcut copies: one "2026-12-30 8432" per line, or a lone number meaning today.
+export function parseSteps(text, today = dayKey()) {
+  const out = {}, src = String(text ?? '').slice(0, 5000).trim(), num = "\\d[\\d.,'\\u00a0\\u202f ]*";
+  for (const m of src.matchAll(new RegExp(`(\\d{4}-\\d{2}-\\d{2})(?:T[\\d:.]*(?:Z|[+-]\\d{2}:?\\d{2})?)?[^\\S\\n]*[:;,=]?[^\\S\\n]*(${num})(?=[^\\d-]|$)`, 'g'))) {
+    const n = stepNumber(m[2].trim().replace(/[.,]$/, ''));
+    if (n != null && m[1] <= today && dayKey(keyToDate(m[1])) === m[1]) out[m[1]] = Math.max(n, out[m[1]] ?? 0);
+  }
+  if (!Object.keys(out).length) {
+    const m = src.match(new RegExp(`^(${num})\\s*(count|steps?)?$`, 'i')), n = m && stepNumber(m[1].trim());
+    if (n != null) out[today] = n;
+  }
+  return out;
+}
+// A synced total only ever grows. The oldest day may be cut off part-way, so it never lowers a value either.
+export function mergeSteps(current, incoming) {
+  const keys = Object.keys(incoming).sort(), out = {};
+  keys.forEach((k, i) => {
+    const old = current[k], keep = old && (old.src === 'health' || (i === 0 && keys.length > 1)) && old.count >= incoming[k];
+    if (!keep) out[k] = { count: incoming[k], src: 'health' };
+  });
+  return out;
+}

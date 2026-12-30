@@ -6,10 +6,10 @@ import { EXERCISES } from './exercises.js';
 
 const DEFAULTS = {
   units: 'kg', theme: 'auto', restSec: 90, onboarded: false, lastBackup: null, profile: null,
-  goals: { kcal: 2200, protein: 140, carbs: 240, fat: 70 },
+  goals: { kcal: 2200, protein: 140, carbs: 240, fat: 70 }, stepGoal: 8000, healthSteps: false, healthWorkouts: false,
 };
-export const state = { settings: { ...DEFAULTS }, days: {}, weights: {}, workouts: {}, routines: {}, foods: {}, exercises: {}, active: null };
-const COLLECTIONS = ['days', 'weights', 'workouts', 'routines', 'foods', 'exercises'];
+export const state = { settings: { ...DEFAULTS }, days: {}, weights: {}, steps: {}, workouts: {}, routines: {}, foods: {}, exercises: {}, active: null };
+const COLLECTIONS = ['days', 'weights', 'steps', 'workouts', 'routines', 'foods', 'exercises'];
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 const subs = new Set();
@@ -64,6 +64,11 @@ export function put(collection, id, value) {
   if (value == null) delete next[id]; else next[id] = value;
   state[collection] = next;
   save(`${collection}:${id}`, value);
+  emit();
+}
+export function putMany(collection, values) {
+  state[collection] = { ...state[collection], ...values };
+  write((s) => { for (const [id, v] of Object.entries(values)) s.put(v, `${collection}:${id}`); }).catch(() => {});
   emit();
 }
 export function setSettings(patch) { state.settings = { ...state.settings, ...patch }; save('settings', state.settings); emit(); }

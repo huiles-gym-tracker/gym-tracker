@@ -2,6 +2,7 @@ import { html, useState, useMemo } from '../lib.js';
 import { dayKey, addDays, weekStart, keyToDate, sumEntries, averageLogged, rollingAverage, bestOf, workingSets } from '../calc.js';
 import { state, put, exercise, workoutList, latestWeight } from '../store.js';
 import { nav } from '../nav.js';
+import { LogSteps } from './steps.js';
 import { BarChart, LineChart } from '../charts.js';
 import { Seg, NumInput, Field, SheetHead, num, load, toUnit, fromUnit, unit, dayName, shortDate, bestText, toast } from '../ui.js';
 
@@ -15,12 +16,12 @@ function LogWeight({ date = dayKey() }) {
 }
 
 // 30 days: one bar per day. 90 days: weekly averages. A year: monthly averages.
-function calorieBars(range) {
-  const today = dayKey(), kcal = (k) => sumEntries(state.days[k]?.entries).kcal;
+function dailyBars(range, valueOf) {
+  const today = dayKey();
   const keys = Array.from({ length: range }, (_, i) => addDays(today, i - range + 1));
-  if (range === 30) return keys.map((k) => ({ key: k, label: shortDate(k), name: dayName(k), y: kcal(k) }));
+  if (range === 30) return keys.map((k) => ({ key: k, label: shortDate(k), name: dayName(k), y: valueOf(k) }));
   const groups = new Map();
-  for (const k of keys) { const g = range === 90 ? weekStart(k) : k.slice(0, 7); if (!groups.has(g)) groups.set(g, []); if (k !== today) groups.get(g).push(kcal(k)); }
+  for (const k of keys) { const g = range === 90 ? weekStart(k) : k.slice(0, 7); if (!groups.has(g)) groups.set(g, []); if (k !== today) groups.get(g).push(valueOf(k)); }
   return [...groups].map(([g, v]) => ({ key: g, y: averageLogged(v), ...(range === 90 ? { label: shortDate(g), name: `Week of ${shortDate(g)}` }
     : { label: keyToDate(g + '-01').toLocaleDateString('en-GB', { month: 'short' }), name: keyToDate(g + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) }) }));
 }
@@ -28,7 +29,9 @@ let chosen = null;
 export function Progress() {
   const [range, setRange] = useState(30), [ex, setEx] = useState(chosen);
   const today = dayKey(), from = addDays(today, -range + 1), g = state.settings.goals;
-  const bars = useMemo(() => calorieBars(range), [state.days, range]);
+  const bars = useMemo(() => dailyBars(range, (k) => sumEntries(state.days[k]?.entries).kcal), [state.days, range]);
+  const stepBars = useMemo(() => dailyBars(range, (k) => state.steps[k]?.count ?? 0), [state.steps, range]), stepGoal = state.settings.stepGoal;
+  const avgSteps = averageLogged(Array.from({ length: range - 1 }, (_, i) => state.steps[addDays(today, -i - 1)]?.count ?? 0));
   const past = Array.from({ length: range - 1 }, (_, i) => state.days[addDays(today, -i - 1)]?.entries).filter(Boolean).map(sumEntries);
   const avg = averageLogged(past.map((t) => t.kcal)), avgP = averageLogged(past.map((t) => t.p));
 
@@ -57,6 +60,9 @@ export function Progress() {
     <section class="block"><h2>Calories</h2><div class="panel pad" style="overflow:visible">${avg || bars.some((b) => b.y) ? html`<div class="figure"><b>${avg ? num(avg) : 'No'} ${avg ? 'kcal' : 'average yet'}</b><span class="muted small">${avg ? `average, ${num(avgP)} g protein` : 'needs one full day'}</span></div>
       <${BarChart} items=${bars} goal=${g.kcal} goalLabel=${`goal ${num(g.kcal)}`} fmt=${(v) => num(v)} label=${`Calories compared with the goal of ${num(g.kcal)}`} tip=${(d) => html`<b>${d.y ? `${num(d.y)} kcal` : 'Not logged'}</b>${d.name}, goal ${num(g.kcal)}`} columns=${[[range === 30 ? 'Day' : 'Period', (d) => d.name], ['kcal', (d) => (d.y ? num(d.y) : 'not logged')], ['Goal', () => num(g.kcal)]]} />
       <p class="muted small">${range === 30 ? 'One bar per day.' : range === 90 ? 'Each bar is a weekly average.' : 'Each bar is a monthly average.'} Averages skip today and days with nothing logged.</p>` : html`<p class="muted">Log some food and your daily calories appear here.</p>`}</div></section>
+    <section class="block"><div class="block-head"><h2>Steps</h2><button class="link small" onClick=${() => nav.sheet(LogSteps, {})}>Log steps</button></div><div class="panel pad" style="overflow:visible">${stepBars.some((b) => b.y) || avgSteps ? html`<div class="figure"><b>${avgSteps ? num(avgSteps) : num(state.steps[today]?.count)}</b><span class="muted small">${avgSteps ? 'average a day' : 'today so far'}</span></div>
+      <${BarChart} items=${stepBars} goal=${stepGoal} goalLabel=${`goal ${num(stepGoal)}`} fmt=${(v) => (v ? `${num(v / 1000, 1)}K` : '0')} label=${`Steps compared with the goal of ${num(stepGoal)}`} tip=${(d) => html`<b>${d.y ? `${num(d.y)} steps` : 'No steps logged'}</b>${d.name}, goal ${num(stepGoal)}`} columns=${[[range === 30 ? 'Day' : 'Period', (d) => d.name], ['Steps', (d) => (d.y ? num(d.y) : 'none logged')], ['Goal', () => num(stepGoal)]]} />
+      <p class="muted small">${range === 30 ? 'One bar per day.' : range === 90 ? 'Each bar is a weekly average.' : 'Each bar is a monthly average.'}</p>` : html`<p class="muted">Add your steps on the Food page, or sync them from Apple Health on an iPhone.</p>`}</div></section>
     <section class="block"><h2>Strength</h2><div class="panel pad" style="overflow:visible">${sel ? html`<${Field} label="Exercise"><select value=${sel} onChange=${(e) => { chosen = e.target.value; setEx(chosen); }}>${done.map((id) => html`<option value=${id}>${exercise(id).name}</option>`)}</select><//>
       ${lift.length ? html`<div class="figure"><b>${bestText(type, lift.at(-1).raw)}</b><span class="muted small">latest, best here ${bestText(type, Math.max(...lift.map((l) => l.raw)))}</span></div>
         <${LineChart} items=${lift} fmt=${(v) => num(v, 1)} label=${`${exercise(sel).name}: ${metric}`} tip=${(d) => html`<b>${bestText(type, d.raw)}</b>${dayName(d.key)}`} columns=${[['Date', (d) => dayName(d.key)], ['Best', (d) => bestText(type, d.raw)]]} /><p class="muted small">${metric}${type === 'weight' ? ' of 12 reps or fewer' : ''}.</p>`

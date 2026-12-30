@@ -194,3 +194,11 @@ path.line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: ro
 .hbar i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--ink); min-width: 2px; } .hbar b { text-align: right; font-variant-numeric: tabular-nums; }
 .figure { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .figure b { font-size: 24px; font-stretch: 115%; font-variant-numeric: tabular-nums; }
+
+/* ---------- steps ---------- */
+.steps-row { display: flex; align-items: center; padding-right: 12px; }
+.steps-figure { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 7px 12px; }
+.steps-figure .name { font-weight: 600; } .steps-figure .meter { grid-column: 1 / -1; }
+.steps-figure .amt { font-size: 19px; font-weight: 700; font-stretch: 110%; font-variant-numeric: tabular-nums; } .steps-figure .amt small { display: inline; font-size: 14px; font-weight: 450; font-stretch: 100%; color: var(--ink-2); }
+.meter.ink { --c: var(--ink); }
+.steps-list { padding-left: 22px; display: grid; gap: 10px; } .steps-list li::marker { font-weight: 700; font-variant-numeric: tabular-nums; }

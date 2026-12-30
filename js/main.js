@@ -7,6 +7,8 @@ import { Train } from './views/train.js';
 import { Progress } from './views/progress.js';
 import { Settings, Calculator, GoalReview, GoalFields, validGoals } from './views/settings.js';
 import { Session, restAlert } from './views/session.js';
+import { SyncSteps } from './views/steps.js';
+import { pending } from './health.js';
 
 const TABS = [['food', 'Food', Food], ['train', 'Train', Train], ['progress', 'Progress', Progress], ['settings', 'Settings', Settings]];
 
@@ -44,6 +46,7 @@ function App() {
   useEffect(() => { if (!end || end <= Date.now()) return; const t = setTimeout(restAlert, end - Date.now()); return () => clearTimeout(t); }, [end]);
   useEffect(() => { document.body.style.overflow = stack.length ? 'hidden' : ''; }, [stack.length]);
   useEffect(() => { const k = (e) => { if (e.key === 'Escape' && stack.length) nav.back(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [stack.length]);
+  useEffect(() => { if (pending.active && state.settings.onboarded) nav.sheet(SyncSteps, {}); pending.clear(); }, []); // reloaded while Shortcuts was open
   if (!state.settings.onboarded) return html`<${Welcome} /><${Toasts} />`;
   const View = TABS.find((t) => t[0] === tab)[2];
   return html`<div inert=${stack.length > 0}><main><${View} key=${tab} /></main>${state.active && html`<${Banner} />`}

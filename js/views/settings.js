@@ -2,6 +2,8 @@ import { html, useState } from '../lib.js';
 import { suggestGoals, dayKey, ACTIVITY, LB } from '../calc.js';
 import { state, setSettings, put, latestWeight, exportData, readBackup, replaceAll } from '../store.js';
 import { nav } from '../nav.js';
+import { isIOS } from '../health.js';
+import { HealthSetup } from './steps.js';
 import { Field, NumInput, Seg, PageHead, Confirm, num, unit, toUnit, fromUnit, dayName, toast } from '../ui.js';
 
 const ACT = { low: 'Mostly sitting, little exercise', light: 'Exercise 1 to 3 days a week', moderate: 'Exercise 3 to 5 days a week', high: 'Hard exercise 6 or 7 days a week' };
@@ -54,7 +56,6 @@ function Goals() {
 let installEvent = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 async function backup() {
   const name = `gym-tracker-${dayKey()}.json`, file = new File([exportData()], name, { type: 'application/json' });
@@ -78,6 +79,8 @@ export function Settings() {
   return html`<div class=${'tab' + (state.active ? ' has-banner' : '')}><div class="tab-head"><h1>Settings</h1></div>
     <section class="block"><div class="block-head"><h2>Daily goals</h2><button class="link small" onClick=${() => nav.page(Goals, {})}>Change</button></div>
       <div class="panel pad"><p class="tnum">${num(g.kcal)} kcal, with ${num(g.protein)} g protein, ${num(g.carbs)} g carbs and ${num(g.fat)} g fat</p></div></section>
+    <section class="block"><h2>Steps</h2><div class="panel pad"><${Field} label="Daily step goal" suffix="steps"><${NumInput} value=${s.stepGoal} digits=${0} onChange=${(v) => v >= 100 && v <= 100000 && setSettings({ stepGoal: Math.round(v) })} /><//>
+      <button class="btn quiet" onClick=${() => nav.page(HealthSetup, {})}>Connect Apple Health and Fitness</button></div></section>
     <section class="block"><h2>Preferences</h2><div class="panel pad">
       <div class="block"><span class="field-label">Weights in</span><${Seg} label="Units" value=${s.units} options=${[['kg', 'Kilograms'], ['lb', 'Pounds']]} onChange=${(units) => setSettings({ units })} /></div>
       <div class="block"><span class="field-label">Rest timer after each set</span><${Seg} label="Rest timer" value=${s.restSec} options=${[[0, 'Off'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} onChange=${(restSec) => setSettings({ restSec })} /></div>

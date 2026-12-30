@@ -4,6 +4,7 @@ import { state, entriesFor, addEntries, removeEntry, updateEntry, put } from '..
 import { nav } from '../nav.js';
 import { Icon, IconBtn, Menu, SheetHead, Field, NumInput, Seg, num, dayName, toast, portionName } from '../ui.js';
 import { AddFood, Portion } from './addfood.js';
+import { StepsRow } from './steps.js';
 
 export const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snacks', 'Snacks']];
 export const mealName = (id) => MEALS.find((m) => m[0] === id)[1];
@@ -103,6 +104,7 @@ export function Food() {
         <div class="eaten">${num(t.kcal)} eaten<br />${num(g.kcal)} goal</div></div>
       <${Barbell} entries=${entries} goal=${g.kcal} />
       <div class="macros"><${Macro} k="p" name="Protein" have=${t.p} goal=${g.protein} /><${Macro} k="c" name="Carbs" have=${t.c} goal=${g.carbs} /><${Macro} k="f" name="Fat" have=${t.f} goal=${g.fat} /></div>
+      <${StepsRow} date=${date} />
     </section>
     ${MEALS.map(([id, name]) => html`<${Meal} key=${id} id=${id} name=${name} date=${date} />`)}
   </div>`;

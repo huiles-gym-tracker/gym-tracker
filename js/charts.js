@@ -47,9 +47,11 @@ export function BarChart({ items, goal, goalLabel, fmt, label, tip, columns }) {
   const y = (v) => H - PAD.b - (v / ticks.at(-1)) * (H - PAD.b - PAD.t);
   const band = (w - PAD.l - PAD.r) / items.length, bw = Math.max(2, Math.min(24, band - 2));
   const xs = items.map((_, i) => PAD.l + band * (i + 0.5));
+  // The goal label sits at whichever end has fewer bars rising through it.
+  const hits = (side) => items.filter((d, i) => d.y > goal && (side ? xs[i] > w - PAD.r - 84 : xs[i] < PAD.l + 84)).length, right = hits(1) <= hits(0);
   return html`<div ref=${ref}><${Frame} ...${{ items, xs, w, y, ticks, fmt, label, tip, columns }}>${(sel) => html`
     ${items.map((d, i) => d.y > 0 && html`<path class=${'bar' + (sel != null && sel !== i ? ' dim' : '')} d=${topBar(xs[i] - bw / 2, y(d.y), bw, y(0) - y(d.y))} />`)}
-    ${goal > 0 && html`<line class="ref" x1=${PAD.l} x2=${w - PAD.r} y1=${y(goal)} y2=${y(goal)} /><text class="ref-label" x=${w - PAD.r} y=${y(goal) - 5} text-anchor="end">${goalLabel}</text>`}`}<//></div>`;
+    ${goal > 0 && html`<line class="ref" x1=${PAD.l} x2=${w - PAD.r} y1=${y(goal)} y2=${y(goal)} /><text class="ref-label" x=${right ? w - PAD.r : PAD.l + 2} y=${y(goal) - 5} text-anchor=${right ? 'end' : 'start'}>${goalLabel}</text>`}`}<//></div>`;
 }
 // points: {t: number (time), y, trend?}. Dots are the readings; the line is the trend when given.
 export function LineChart({ items, fmt, label, tip, columns }) {

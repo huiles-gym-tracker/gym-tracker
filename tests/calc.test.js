@@ -66,5 +66,18 @@ test('Open Food Facts products are cleaned up', () => {
   assert.equal(fromOFF({ code: '1', product_name: 'No facts', nutriments: {} }), null);
   assert.equal(fromOFF({ code: '1', product_name: 'Impossible', nutriments: { 'energy-kcal_100g': 5000 } }), null);
 });
+test('steps copied from Apple Health', () => {
+  const t = '2026-12-30', P = (x) => C.parseSteps(x, t);
+  assert.deepEqual(P('2026-12-29 9120\n2026-12-30 8432'), { '2026-12-29': 9120, '2026-12-30': 8432 });
+  assert.deepEqual(P('2026-12-30T00:00:00+02:00 8432.57'), { '2026-12-30': 8433 }); assert.deepEqual(P('2026-12-30T00:00:00Z 8.432'), { '2026-12-30': 8432 });
+  assert.deepEqual(P('2026-12-29 12 345\r\n2026-12-30: 8,432 count'), { '2026-12-29': 12345, '2026-12-30': 8432 });
+  assert.deepEqual(P('8,432'), { [t]: 8432 }); assert.deepEqual(P('8432 count'), { [t]: 8432 });
+  for (const bad of ['', 'hello', 'call me on 0712 345 678', '2026-12-30', '2027-01-01 500', '2026-02-31 500', 'https://x.com/2026', '2026-12-30 999999', null]) assert.deepEqual(P(bad), {}, String(bad));
+});
+test('syncing steps never lowers a day because of a partial total', () => {
+  const now = { a: { count: 9000, src: 'health' }, b: { count: 100, src: 'manual' }, c: { count: 5000, src: 'health' } };
+  assert.deepEqual(C.mergeSteps(now, { a: 3000, b: 50, c: 6000, d: 10 }), { b: { count: 50, src: 'health' }, c: { count: 6000, src: 'health' }, d: { count: 10, src: 'health' } });
+  assert.deepEqual(C.mergeSteps({ a: { count: 9000, src: 'manual' } }, { a: 3000, b: 1 }), { b: { count: 1, src: 'health' } });
+});
 test('starter plans only use exercises that exist', () => { for (const p of PLANS) for (const r of p.routines) for (const e of r.exercises) assert.ok(EXERCISES[e.exId], e.exId); });
 test('sw.js is up to date (run "npm run build" if this fails)', () => { assert.equal(readFileSync(new URL('../sw.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n'), buildSW()); });
