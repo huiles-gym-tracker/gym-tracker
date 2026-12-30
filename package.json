@@ -1,0 +1,11 @@
+{
+  "name": "gym-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "build": "node tools/build-sw.js",
+    "test": "node --test"
+  }
+}
